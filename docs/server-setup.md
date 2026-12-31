@@ -88,7 +88,7 @@ Result: Docker prints a Client section and a Server section. **Tested.**
 
 Do these steps on the server.
 
-1. Copy this repository to the server.
+1. Clone this repository. See [Quick start](../README.md#quick-start).
 2. Go to `infra/postgres`.
 3. Run the setup script:
 
