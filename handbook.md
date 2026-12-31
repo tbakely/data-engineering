@@ -7,6 +7,7 @@ Short answers on data engineering topics. Select a link to go to a section.
 - [Data flow](#data-flow)
   - [The same flow on each platform](#the-same-flow-on-each-platform)
   - [Why keep raw files](#why-keep-raw-files)
+  - [Rules for raw files](#rules-for-raw-files)
   - [Delta and Iceberg](#delta-and-iceberg)
 - [Setup scripts and backups](#setup-scripts-and-backups)
   - [Why use a setup script](#why-use-a-setup-script)
@@ -61,6 +62,20 @@ The load step, compute, cost, and permissions change the most. Ingestion and mos
 - **A new column does not break the save step.**
 
 Save the format you receive. If an API returns JSON, save the JSON and convert it later.
+
+### Rules for raw files
+
+Example: [schedules.py](ingestion/nflverse/schedules.py).
+
+| Rule | Why |
+| --- | --- |
+| Do not change the data | You can always compare a table with what you received |
+| Put each load in a dated folder, such as `load_date=2026-12-31` | You know when each row arrived. DuckDB and Spark read the date from the folder name. |
+| Replace the file if you run again on the same day | A second run does not create duplicates |
+| Download to a temporary name, then rename | A failed download does not replace a good file |
+| Keep raw files out of git | Git is for code. Data files make it large and slow. |
+
+Fix problems in silver, not in raw. For example, nflverse stores the game date as text, so the silver model changes it to a date.
 
 ### Delta and Iceberg
 
