@@ -19,6 +19,10 @@ Short answers on data engineering topics. Select a link to go to a section.
   - [Why use CI](#why-use-ci)
   - [How it works here](#how-it-works-here)
   - [What it does not test](#what-it-does-not-test)
+- [Track work](#track-work)
+  - [Azure DevOps and GitHub terms](#azure-devops-and-github-terms)
+  - [Board or sprint](#board-or-sprint)
+  - [How we track work here](#how-we-track-work-here)
 
 ## Data flow
 
@@ -183,5 +187,38 @@ A pass means "the tested steps work". It does not mean "nothing is wrong".
 - **dbt:** build and test the changed models on each PR.
 - **Pipelines:** run the code on a small sample before it uses real data.
 - **Fabric and Snowflake:** test changes in a development workspace or database, then release the same code to production.
+
+[Back to contents](#contents)
+
+## Track work
+
+How to connect each code change to the reason for it.
+
+A linked ticket answers "why did we change this?" months later. The code shows only what changed.
+
+### Azure DevOps and GitHub terms
+
+| Azure DevOps | GitHub |
+| --- | --- |
+| Work item | Issue |
+| Epic or feature | Issue with sub-issues |
+| User story, bug, or task | Issue with a label |
+| Board | Project, board view |
+| Sprint | Iteration field in a Project |
+| Link a work item to a PR | `Closes #12` in the PR description |
+
+### Board or sprint
+
+- **Board:** shows the status of work. It has no end date.
+- **Sprint:** a fixed period, often two weeks, with a set of work to finish.
+
+A team can use a board without sprints. Sprints help when several people plan together or must agree on dates.
+
+### How we track work here
+
+1. Create an issue with a label: `epic`, `story`, or `bug`.
+2. Write "Done when" in the issue, so it is clear when the work is complete.
+3. Create a branch and open a PR with `Closes #<issue number>`.
+4. Merge the PR. GitHub closes the issue and moves it to Done.
 
 [Back to contents](#contents)
