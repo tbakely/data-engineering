@@ -1,0 +1,224 @@
+# Data engineering handbook
+
+Short answers on data engineering topics. Select a link to go to a section.
+
+## Contents
+
+- [Data flow](#data-flow)
+  - [The same flow on each platform](#the-same-flow-on-each-platform)
+  - [Why keep raw files](#why-keep-raw-files)
+  - [Delta and Iceberg](#delta-and-iceberg)
+- [Setup scripts and backups](#setup-scripts-and-backups)
+  - [Why use a setup script](#why-use-a-setup-script)
+  - [What makes a setup script reliable](#what-makes-a-setup-script-reliable)
+  - [Why back up](#why-back-up)
+  - [What makes a backup reliable](#what-makes-a-backup-reliable)
+  - [Two questions to ask about any backup](#two-questions-to-ask-about-any-backup)
+- [CI/CD](#cicd)
+  - [CI/CD terms](#cicd-terms)
+  - [Why use CI](#why-use-ci)
+  - [How it works here](#how-it-works-here)
+  - [What it does not test](#what-it-does-not-test)
+- [Track work](#track-work)
+  - [Azure DevOps and GitHub terms](#azure-devops-and-github-terms)
+  - [Board or sprint](#board-or-sprint)
+  - [How we track work here](#how-we-track-work-here)
+
+## Data flow
+
+How data moves from a source to a finished model. The steps are the same on each platform.
+
+```
+source -> raw files -> bronze tables -> dbt -> silver -> gold
+```
+
+| Layer | Purpose |
+| --- | --- |
+| Raw | Files as received. Never edit them. |
+| Bronze | Raw data loaded into tables, with no business logic |
+| Silver | Clean data with correct types and no duplicates |
+| Gold | Data ready for reports and analysis |
+
+### The same flow on each platform
+
+| Step | Local | Fabric | Snowflake |
+| --- | --- | --- | --- |
+| Raw files | Folder | Lakehouse `Files` | Stage |
+| Load | DuckDB script | Pipeline, notebook, or `COPY INTO` | `COPY INTO` or Snowpipe |
+| Bronze tables | Postgres | Delta | Snowflake tables, or Iceberg |
+| Transform | dbt | dbt, notebooks, or T-SQL | dbt or SQL |
+
+The load step, compute, cost, and permissions change the most. Ingestion and most dbt models stay the same.
+
+"Stage" has two meanings. In Snowflake, it is where files wait to be loaded. In dbt, staging models are the first cleanup step.
+
+### Why keep raw files
+
+- **You can rebuild.** Fix a model and reload without calling the source again.
+- **You keep history.** A source can change or disappear.
+- **A new column does not break the save step.**
+
+Save the format you receive. If an API returns JSON, save the JSON and convert it later.
+
+### Delta and Iceberg
+
+Both are table formats. They add safe updates, deletes, and older versions to Parquet files. They do the same job, so you normally choose one.
+
+Use one when:
+
+- the data is too large or too expensive to keep in a database
+- several engines need the same tables
+
+For small data in one database, you do not need either.
+
+[Back to contents](#contents)
+
+## Setup scripts and backups
+
+Why to script a setup, why to back up a database, and what makes each one reliable.
+
+Example files: [infra/postgres](infra/postgres).
+
+### Why use a setup script
+
+A setup script is a record of how a system was built.
+
+- **You can rebuild.** If the server fails, run the script on a new one.
+- **You get the same result each time.** Manual steps are easy to skip or change.
+- **Others can review it.** A script in git shows what changed, when, and who changed it.
+
+Tools such as Terraform apply the same idea to cloud platforms.
+
+### What makes a setup script reliable
+
+| Practice | Why it helps | In `setup.sh` |
+| --- | --- | --- |
+| Stop on the first error | Later steps do not run on a broken setup | `set -euo pipefail` |
+| Check requirements first | You find problems before anything changes | Checks Docker and looks for an existing database |
+| Make it safe to run again | You can fix a problem and run it again | Keeps `.env` if it exists |
+| Keep secrets out of code | Passwords do not get into git | Writes the password to `.env` |
+| Test the result | "It ran" does not mean "it works" | Restores a backup |
+| Test on a clean computer | You find problems that your own computer hides | Tested in a new Ubuntu VM |
+
+A script that is safe to run again is called **idempotent**. The same rule applies to pipelines: a second run must not create duplicate data.
+
+### Why back up
+
+A Docker volume keeps data when a container is deleted. It does not protect you from:
+
+- a failed disk
+- a wrong `DROP` or `DELETE`
+- a deleted volume
+
+A backup lets you go back to an earlier copy.
+
+### What makes a backup reliable
+
+| Practice | Why it helps | In our files |
+| --- | --- | --- |
+| Schedule it | It does not depend on memory | The `backup` container runs it every 24 hours |
+| Write to a temporary file, then rename it | A failed run does not replace a good backup | `backup.sh` writes `.partial` first |
+| Check the file | You find an unreadable file early | `pg_restore --list` |
+| Test a restore | It proves you can get the data back | `setup.sh` does this each time it runs |
+| Keep more than one | You may find a problem days later | Keeps the newest 7 |
+| Keep a copy on another computer | One failed disk does not delete everything | **Not done** |
+| Send an alert on failure | You know when backups stop | **Not done** |
+
+### Two questions to ask about any backup
+
+- **How much data can we lose?** This is the recovery point objective (RPO). With daily backups, it is about 24 hours.
+- **How long can a restore take?** This is the recovery time objective (RTO). Time a real restore to see if you can meet it.
+
+The answers set the backup schedule and the cost.
+
+### Where this helps at work
+
+- **Design reviews:** ask for the RPO, the RTO, and the date of the last restore test.
+- **Pipelines:** use the same practices. Stop on errors, make runs idempotent, and check the output.
+- **Managed platforms:** find out what the platform recovers, for how long, and what you must do yourself.
+
+[Back to contents](#contents)
+
+## CI/CD
+
+How to test each change automatically before it reaches the main branch.
+
+Example file: [test-setup.yml](.github/workflows/test-setup.yml).
+
+### CI/CD terms
+
+| Term | Meaning |
+| --- | --- |
+| Continuous integration (CI) | Test each change automatically |
+| Continuous delivery or deployment (CD) | Release each tested change automatically. With delivery, a person approves the release. |
+| Pull request (PR) | A request to merge a branch into `main` |
+| Workflow | A file that tells GitHub what to run and when |
+| Runner | The computer that runs the workflow |
+
+This repository uses CI only. We update the server by hand, because one server does not need automatic releases.
+
+### Why use CI
+
+- **It tests on a clean computer.** It finds steps that work only because of something already installed on yours.
+- **It runs every time.** It does not depend on memory.
+- **It finds problems before the merge.** A problem is easier to fix while the change is small.
+- **It proves the guide works.** The test uses the same script that a new user runs.
+
+### How it works here
+
+1. You open a PR or push to its branch.
+2. GitHub starts a new Linux VM.
+3. The VM clones the repository and runs `setup.sh`, which tests a restore.
+4. The VM runs `setup.sh` again and checks that the password did not change.
+5. The PR shows pass or fail. GitHub deletes the VM.
+
+If a command returns an exit code other than 0, the step fails. This is why scripts must stop on errors.
+
+### What it does not test
+
+- macOS steps, such as sleep settings and Tailscale
+- Windows
+- your real data
+
+A pass means "the tested steps work". It does not mean "nothing is wrong".
+
+### Where this helps at work
+
+- **dbt:** build and test the changed models on each PR.
+- **Pipelines:** run the code on a small sample before it uses real data.
+- **Fabric and Snowflake:** test changes in a development workspace or database, then release the same code to production.
+
+[Back to contents](#contents)
+
+## Track work
+
+How to connect each code change to the reason for it.
+
+A linked ticket answers "why did we change this?" months later. The code shows only what changed.
+
+### Azure DevOps and GitHub terms
+
+| Azure DevOps | GitHub |
+| --- | --- |
+| Work item | Issue |
+| Epic or feature | Issue with sub-issues |
+| User story, bug, or task | Issue with a label |
+| Board | Project, board view |
+| Sprint | Iteration field in a Project |
+| Link a work item to a PR | `Closes #12` in the PR description |
+
+### Board or sprint
+
+- **Board:** shows the status of work. It has no end date.
+- **Sprint:** a fixed period, often two weeks, with a set of work to finish.
+
+A team can use a board without sprints. Sprints help when several people plan together or must agree on dates.
+
+### How we track work here
+
+1. Create an issue with a label: `epic`, `story`, or `bug`.
+2. Write "Done when" in the issue, so it is clear when the work is complete.
+3. Create a branch and open a PR with `Closes #<issue number>`.
+4. Merge the PR. GitHub closes the issue and moves it to Done.
+
+[Back to contents](#contents)
