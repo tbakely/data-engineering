@@ -16,10 +16,10 @@ cd "$(dirname "$0")"
 # >&2 sends the message to the error output. Exit code 1 means failure.
 fail() { echo "Stopped: $*" >&2; exit 1; }
 
-# Check that Docker is running.
+# Check that Docker is installed and running.
 # > /dev/null 2>&1 hides all output. Only success or failure matters.
 # || runs the next command only if the first one fails.
-docker info > /dev/null 2>&1 || fail "Docker is not running."
+docker info > /dev/null 2>&1 || fail "Docker is not installed or not running. See the README."
 
 # Create .env only if it does not exist. -e means "exists". ! means "not".
 if [ ! -e .env ]; then

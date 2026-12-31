@@ -4,6 +4,48 @@ A working reference for data engineering. Each folder covers one part of the wor
 
 The main project is a fantasy football data platform. It uses only free data sources.
 
+## Quick start
+
+Run Postgres with a daily backup on your computer.
+
+### Install first
+
+| Program | Purpose | Get it |
+| --- | --- | --- |
+| Docker | Runs Postgres and the backups | Mac: [OrbStack](https://orbstack.dev/download) or [Docker Desktop](https://www.docker.com/products/docker-desktop/). Windows: Docker Desktop. Linux: [Docker Engine](https://docs.docker.com/engine/install/) with the Compose plugin. |
+| Git | Downloads this repository | [git-scm.com](https://git-scm.com/downloads) |
+| WSL (Windows only) | Runs the setup script | [Install WSL](https://learn.microsoft.com/windows/wsl/install) |
+
+You do not need to install Postgres. Docker downloads it.
+
+### Run it
+
+1. Start Docker.
+2. In a terminal, run:
+
+   ```
+   git clone https://github.com/tbakely/data-engineering.git
+   cd data-engineering/infra/postgres
+   bash setup.sh
+   ```
+
+Result: the script prints `Setup complete.`
+
+### Use it
+
+Run these commands in `infra/postgres`.
+
+| Task | Command |
+| --- | --- |
+| Open the database | `docker compose exec postgres psql -U postgres -d warehouse` |
+| See the status | `docker compose ps` |
+| Stop | `docker compose stop` |
+| Start again | `docker compose start` |
+
+To connect with another program on the same computer, use host `localhost`, port `5432`, user `postgres`, and database `warehouse`. The password is in `.env`.
+
+To run it on a separate computer, see [docs/server-setup.md](docs/server-setup.md).
+
 ## Contents
 
 | Path | Purpose |
