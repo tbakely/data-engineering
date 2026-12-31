@@ -19,6 +19,8 @@ Short answers on data engineering topics. Select a link to go to a section.
   - [Why use CI](#why-use-ci)
   - [How it works here](#how-it-works-here)
   - [What it does not test](#what-it-does-not-test)
+- [Private or public access](#private-or-public-access)
+  - [Which one to use](#which-one-to-use)
 - [Track work](#track-work)
   - [Azure DevOps and GitHub terms](#azure-devops-and-github-terms)
   - [Board or sprint](#board-or-sprint)
@@ -187,6 +189,30 @@ A pass means "the tested steps work". It does not mean "nothing is wrong".
 - **dbt:** build and test the changed models on each PR.
 - **Pipelines:** run the code on a small sample before it uses real data.
 - **Fabric and Snowflake:** test changes in a development workspace or database, then release the same code to production.
+
+[Back to contents](#contents)
+
+## Private or public access
+
+How to reach a service that runs on your own server.
+
+- **Private network (Tailscale):** connects your own devices, wherever they are. Nothing is public.
+- **Public tunnel (Cloudflare Tunnel):** gives a service a web address that anyone can open, unless you add a login.
+
+Neither one needs an open port on your router.
+
+### Which one to use
+
+| Service | Use | Why |
+| --- | --- | --- |
+| Database or SSH | Private | Strangers must not reach the login |
+| Dashboard you are building | Private | Only you need it |
+| Dashboard for specific people | Public, with a login | They need only a browser |
+| Portfolio dashboard | Public | Anyone can open it |
+
+Start private. Make a service public only when someone else needs it.
+
+At work, the same choice appears as private endpoints or a VPN compared with a public endpoint.
 
 [Back to contents](#contents)
 
