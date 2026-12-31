@@ -1,0 +1,46 @@
+# Postgres with a daily backup.
+# Start: docker compose up -d
+# Warning: "docker compose down -v" deletes the database.
+name: server
+
+services:
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Add it to .env}
+      POSTGRES_DB: warehouse
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d warehouse"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  backup:
+    image: postgres:17
+    # These two lines let the container stop at once. Without them, it takes 10 seconds.
+    init: true
+    stop_signal: SIGTERM
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGHOST: postgres
+      PGUSER: postgres
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: warehouse
+    command: ["bash", "/scripts/backup.sh"]
+    volumes:
+      - ./scripts:/scripts:ro
+      - ./backups:/backups
+    # The image creates a data volume by default. This service does not need one.
+    tmpfs: /var/lib/postgresql/data
+
+volumes:
+  pgdata:
+    name: pgdata

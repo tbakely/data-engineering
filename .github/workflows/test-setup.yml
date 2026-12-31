@@ -1,0 +1,32 @@
+# Tests the Postgres setup on a new Linux VM for each pull request.
+name: Test setup
+
+on: pull_request
+
+# The test only needs to read the code.
+permissions:
+  contents: read
+
+jobs:
+  postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: infra/postgres
+    steps:
+      - name: Clone the repository
+        uses: actions/checkout@v7
+
+      - name: Run setup and test a restore
+        run: bash setup.sh
+
+      - name: Run setup again and check that the password is the same
+        run: |
+          cp .env /tmp/first.env
+          bash setup.sh
+          cmp .env /tmp/first.env
+
+      - name: Show logs if a step failed
+        if: failure()
+        run: docker compose logs
