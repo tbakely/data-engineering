@@ -52,7 +52,7 @@ To run it on a separate computer, see [docs/server-setup.md](docs/server-setup.m
 | --- | --- |
 | [docs/server-setup.md](docs/server-setup.md) | Set up an old Mac as a home server |
 | [infra/postgres](infra/postgres) | Postgres with a daily backup, in Docker |
-| [handbook.md](handbook.md) | Reference guide: data flow, setup scripts, backups, CI/CD, and work tracking |
+| [handbook.md](handbook.md) | Reference guide: data flow, setup scripts, backups, CI/CD, access, and work tracking |
 
 ## Roadmap
 

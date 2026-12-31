@@ -130,6 +130,8 @@ Do these steps on the server.
    bash infra/postgres/setup.sh
    ```
 
+Result: the script prints `Setup complete.` **Tested on macOS.**
+
 Docker restarts only the containers whose settings changed. If only a file in `scripts` changed, restart the backup container:
 
 ```
@@ -137,10 +139,35 @@ cd infra/postgres
 docker compose restart backup
 ```
 
+## 8. Connect to Postgres from the client
+
+Postgres accepts connections only from the server itself. Tailscale can pass connections from your other devices to it.
+
+1. On the server, share the port with your Tailscale devices:
+
+   ```
+   tailscale serve --bg --tcp 5432 tcp://localhost:5432
+   ```
+
+   If a Mac cannot find the `tailscale` command, use `/Applications/Tailscale.app/Contents/MacOS/Tailscale`.
+
+2. On the client, test the port:
+
+   ```
+   nc -vz <server> 5432
+   ```
+
+3. In a database program, use host `<server>`, port `5432`, user `postgres`, and database `warehouse`. The password is in `infra/postgres/.env` on the server.
+
+Result: the client can connect through Tailscale. Other computers on your home network cannot connect. The setting stays after Tailscale restarts. **Tested on macOS.**
+
+To stop sharing the port:
+
+```
+tailscale serve --tcp=5432 off
+```
+
 ## To do
 
-- Test step 7.
-- Connect to Postgres from the client.
 - Test that Postgres starts after a restart.
 - Copy backups to a second computer.
-- Limit port 5432 to Tailscale.
