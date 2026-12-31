@@ -10,9 +10,7 @@ The main project is a fantasy football data platform. It uses only free data sou
 | --- | --- |
 | [docs/server-setup.md](docs/server-setup.md) | Set up an old Mac as a home server |
 | [infra/postgres](infra/postgres) | Postgres with a daily backup, in Docker |
-| [handbook/setup-and-backups.md](handbook/setup-and-backups.md) | Why to script a setup and back up a database |
-| [handbook/data-flow.md](handbook/data-flow.md) | How data moves from source to model on each platform |
-| [handbook/ci-cd.md](handbook/ci-cd.md) | How to test each change automatically |
+| [handbook.md](handbook.md) | Reference guide: data flow, setup scripts, backups, and CI/CD |
 
 ## Roadmap
 
@@ -21,7 +19,7 @@ Build the same pipeline on three platforms and compare them.
 1. **Local:** raw files, Postgres, and dbt.
 2. **Snowflake:** load the same files and run the same dbt project.
 3. **Fabric:** do the same with Delta tables.
-4. **Handbook:** write "Snowflake vs Fabric" from the results.
+4. **Handbook:** add a "Snowflake vs Fabric" section from the results.
 
 ## Rules
 
