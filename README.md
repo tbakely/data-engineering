@@ -13,7 +13,7 @@ Run Postgres with a daily backup on your computer.
 | Program | Purpose | Get it |
 | --- | --- | --- |
 | Docker | Runs Postgres and the backups | Mac: [OrbStack](https://orbstack.dev/download) or [Docker Desktop](https://www.docker.com/products/docker-desktop/). Windows: Docker Desktop. Linux: [Docker Engine](https://docs.docker.com/engine/install/) with the Compose plugin. |
-| Git | Downloads this repository | [git-scm.com](https://git-scm.com/downloads) |
+| Git | Downloads this repository | Mac: run `xcode-select --install`. Others: [git-scm.com](https://git-scm.com/downloads) |
 | WSL (Windows only) | Runs the setup script | [Install WSL](https://learn.microsoft.com/windows/wsl/install) |
 
 You do not need to install Postgres. Docker downloads it.
