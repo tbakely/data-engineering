@@ -98,7 +98,7 @@ Do these steps on the server.
 
 The script creates a password in `.env`, starts Postgres and the daily backup, and tests a restore. It is safe to run again.
 
-Result: the script prints `Setup complete.` **Tested on Ubuntu 24.04.**
+Result: the script prints `Setup complete.` **Tested on macOS and Ubuntu 24.04.**
 
 **The script needs bash.** Mac and Linux have it. On Windows, use WSL or do these steps instead:
 
@@ -118,9 +118,28 @@ Result: the script prints `Setup complete.` **Tested on Ubuntu 24.04.**
 
 Result: the last command prints `Restore OK`.
 
+## 7. Update the server
+
+Do these steps on the server.
+
+1. Go to the repository folder.
+2. Get the new version and apply it:
+
+   ```
+   git pull
+   bash infra/postgres/setup.sh
+   ```
+
+Docker restarts only the containers whose settings changed. If only a file in `scripts` changed, restart the backup container:
+
+```
+cd infra/postgres
+docker compose restart backup
+```
+
 ## To do
 
-- Test step 6 on the server.
+- Test step 7.
 - Connect to Postgres from the client.
 - Test that Postgres starts after a restart.
 - Copy backups to a second computer.
