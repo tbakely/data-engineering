@@ -9,6 +9,15 @@ Short answers on data engineering topics. Select a link to go to a section.
   - [Why keep raw files](#why-keep-raw-files)
   - [Rules for raw files](#rules-for-raw-files)
   - [Delta and Iceberg](#delta-and-iceberg)
+- [Slowly changing dimensions](#slowly-changing-dimensions)
+  - [Why it matters](#why-it-matters)
+  - [The types](#the-types)
+  - [What Type 2 looks like](#what-type-2-looks-like)
+  - [Build Type 2 when the source has history](#build-type-2-when-the-source-has-history)
+  - [Build Type 2 when the source has only current values](#build-type-2-when-the-source-has-only-current-values)
+  - [Join facts to Type 2](#join-facts-to-type-2)
+  - [Common mistakes](#common-mistakes)
+  - [On other platforms](#on-other-platforms)
 - [Setup scripts and backups](#setup-scripts-and-backups)
   - [Why use a setup script](#why-use-a-setup-script)
   - [What makes a setup script reliable](#what-makes-a-setup-script-reliable)
@@ -87,6 +96,115 @@ Use one when:
 - several engines need the same tables
 
 For small data in one database, you do not need either.
+
+[Back to contents](#contents)
+
+## Slowly changing dimensions
+
+How to handle a value that changes over time, such as a player's team or a customer's address.
+
+A **dimension** describes a thing: a player, a team, a customer. A **fact** records an event: a game, a sale. When a dimension changes, decide whether old facts keep the old value.
+
+### Why it matters
+
+Marvin Harrison Jr. moved from Arizona to Houston before week 6 of 2026. Points by team for that season, through week 16:
+
+| Method | Arizona | Houston |
+| --- | --- | --- |
+| Overwrite the team | 0 | 105.8 |
+| Keep history | 19.5 | 86.3 |
+
+Overwriting gives Houston points that he scored for Arizona. For all players that season, it puts 400 of 16,610 player-weeks on the wrong team.
+
+### The types
+
+| Type | What it does | Use it when |
+| --- | --- | --- |
+| 0 | Never changes the value | The first value is the correct one, such as a draft year |
+| 1 | Overwrites the value | History does not matter, such as a corrected spelling |
+| 2 | Adds a new row for each change | Reports need the value at that time |
+| 3 | Adds a column for the previous value | You need only the last change |
+
+Types 1 and 2 are the most common. One table can use both: Type 2 for team, and Type 1 for a name correction.
+
+### What Type 2 looks like
+
+| player_name | team | valid_from | valid_to |
+| --- | --- | --- | --- |
+| Marvin Harrison Jr. | ARI | 1 | 6 |
+| Marvin Harrison Jr. | HOU | 6 | null |
+
+- `valid_from` is included. `valid_to` is not. This way, ranges do not overlap.
+- A null `valid_to` marks the current row.
+
+This example uses week numbers in one season. Most tables use dates.
+
+### Build Type 2 when the source has history
+
+Weekly rosters list each player's team every week. Keep the rows where the team changed:
+
+```sql
+with changes as (
+    select
+        player_id, player_name, team, week,
+        lag(team) over (partition by player_id order by week) as previous_team
+    from weekly_rosters
+)
+select
+    player_id, player_name, team,
+    week as valid_from,
+    lead(week) over (partition by player_id order by week) as valid_to
+from changes
+where previous_team is distinct from team
+```
+
+### Build Type 2 when the source has only current values
+
+A dbt snapshot compares the table with its last run and adds a row for each change:
+
+```yaml
+snapshots:
+  - name: players_history
+    relation: source('bronze', 'players')
+    config:
+      unique_key: player_id
+      strategy: check
+      check_cols: [team]
+```
+
+Run it on a schedule with `dbt snapshot`. Know these limits:
+
+- It misses changes that happen and change back between runs.
+- It records when dbt saw the change, not when the change happened.
+- You cannot rebuild it from the source. Back up the table, or keep dated raw files.
+
+### Join facts to Type 2
+
+Match the key and the date:
+
+```sql
+select f.week, p.team, f.points
+from fct_player_week as f
+join dim_player as p
+    on f.player_id = p.player_id
+    and f.week >= p.valid_from
+    and (f.week < p.valid_to or p.valid_to is null)
+```
+
+Many warehouses give each row its own ID, called a **surrogate key**, and store it in the fact table. Then the join uses one column.
+
+### Common mistakes
+
+| Mistake | Result | Test for it |
+| --- | --- | --- |
+| Joining only on the player ID | Duplicate facts | The row count is the same before and after the join |
+| Overlapping ranges | Duplicate facts | Only one row matches each player and week |
+| Two current rows | Wrong current value | One null `valid_to` for each player |
+| Type 2 on a value that changes daily | A very large table | Put that value in a fact table |
+
+### On other platforms
+
+The idea is the same everywhere. dbt snapshots also work on Snowflake and Fabric. Without dbt, teams usually write a `MERGE` statement that closes the old row and adds the new one.
 
 [Back to contents](#contents)
 
