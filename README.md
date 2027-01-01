@@ -14,6 +14,7 @@ Run Postgres with a daily backup on your computer.
 | --- | --- | --- |
 | Docker | Runs Postgres and the backups | Mac: [OrbStack](https://orbstack.dev/download) or [Docker Desktop](https://www.docker.com/products/docker-desktop/). Windows: Docker Desktop. Linux: [Docker Engine](https://docs.docker.com/engine/install/) with the Compose plugin. |
 | Git | Downloads this repository | Mac: run `xcode-select --install`. Others: [git-scm.com](https://git-scm.com/downloads) |
+| Python 3.9 or later | Downloads the football data | Mac: included with Git above. Others: [python.org](https://www.python.org/downloads/) |
 | WSL (Windows only) | Runs the setup script | [Install WSL](https://learn.microsoft.com/windows/wsl/install) |
 
 You do not need to install Postgres. Docker downloads it.
@@ -46,12 +47,23 @@ To connect with another program on the same computer, use host `localhost`, port
 
 To run it on a separate computer, see [docs/server-setup.md](docs/server-setup.md).
 
+## Get the football data
+
+Run this in the top folder of the repository:
+
+```
+python3 ingestion/nflverse/schedules.py
+```
+
+Result: the script saves the NFL schedule in `raw/nflverse/schedules/`. It is safe to run again.
+
 ## Contents
 
 | Path | Purpose |
 | --- | --- |
 | [docs/server-setup.md](docs/server-setup.md) | Set up an old Mac as a home server |
 | [infra/postgres](infra/postgres) | Postgres with a daily backup, in Docker |
+| [ingestion/nflverse](ingestion/nflverse) | Save NFL data as raw files |
 | [handbook.md](handbook.md) | Reference guide: data flow, setup scripts, backups, CI/CD, access, and work tracking |
 
 ## Roadmap
@@ -69,3 +81,7 @@ Build the same pipeline on three platforms and compare them.
 - Add a folder only when it has working code or a finished document.
 - Test each setup step before you mark it as tested.
 - Do not commit passwords, keys, or employer information.
+
+## Data credit
+
+NFL data comes from [nflverse](https://github.com/nflverse/nflverse-data), under the [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) license.
