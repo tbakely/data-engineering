@@ -14,7 +14,7 @@ Run Postgres with a daily backup on your computer.
 | --- | --- | --- |
 | Docker | Runs Postgres and the backups | Mac: [OrbStack](https://orbstack.dev/download) or [Docker Desktop](https://www.docker.com/products/docker-desktop/). Windows: Docker Desktop. Linux: [Docker Engine](https://docs.docker.com/engine/install/) with the Compose plugin. |
 | Git | Downloads this repository | Mac: run `xcode-select --install`. Others: [git-scm.com](https://git-scm.com/downloads) |
-| Python 3.9 or later | Downloads the football data | Mac: included with Git above. Others: [python.org](https://www.python.org/downloads/) |
+| Python 3.11 or later | Downloads and loads the football data | [python.org](https://www.python.org/downloads/) |
 | WSL (Windows only) | Runs the setup script | [Install WSL](https://learn.microsoft.com/windows/wsl/install) |
 
 You do not need to install Postgres. Docker downloads it.
@@ -49,13 +49,36 @@ To run it on a separate computer, see [docs/server-setup.md](docs/server-setup.m
 
 ## Get the football data
 
-Run this in the top folder of the repository:
+Run these commands in the top folder of the repository. On Windows, use WSL.
 
-```
-python3 ingestion/nflverse/schedules.py
-```
+1. Install the Python packages in a separate environment:
 
-Result: the script saves the NFL schedule in `raw/nflverse/schedules/`. It is safe to run again.
+   ```
+   python3 -m venv .venv
+   source .venv/bin/activate
+   pip install -r ingestion/requirements.txt
+   ```
+
+2. Save the NFL schedule as a raw file:
+
+   ```
+   python3 ingestion/nflverse/schedules.py
+   ```
+
+3. Set the database login. If Postgres is on another computer, change `localhost` and copy the password from that computer:
+
+   ```
+   export PGHOST=localhost PGUSER=postgres PGDATABASE=warehouse
+   export PGPASSWORD="$(cut -d= -f2 infra/postgres/.env)"
+   ```
+
+4. Load the file into Postgres:
+
+   ```
+   python3 ingestion/nflverse/load_schedules.py
+   ```
+
+Result: the table `bronze.schedules` has one row for each game. Both scripts are safe to run again.
 
 ## Contents
 
@@ -63,7 +86,7 @@ Result: the script saves the NFL schedule in `raw/nflverse/schedules/`. It is sa
 | --- | --- |
 | [docs/server-setup.md](docs/server-setup.md) | Set up an old Mac as a home server |
 | [infra/postgres](infra/postgres) | Postgres with a daily backup, in Docker |
-| [ingestion/nflverse](ingestion/nflverse) | Save NFL data as raw files |
+| [ingestion/nflverse](ingestion/nflverse) | Save NFL data as raw files and load it into Postgres |
 | [handbook.md](handbook.md) | Reference guide: data flow, setup scripts, backups, CI/CD, access, and work tracking |
 
 ## Roadmap
