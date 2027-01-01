@@ -9,6 +9,12 @@ Short answers on data engineering topics. Select a link to go to a section.
   - [Why keep raw files](#why-keep-raw-files)
   - [Rules for raw files](#rules-for-raw-files)
   - [Delta and Iceberg](#delta-and-iceberg)
+- [New data sources](#new-data-sources)
+  - [Questions to ask first](#questions-to-ask-first)
+  - [Inspect the data](#inspect-the-data)
+  - [Choose how to load it](#choose-how-to-load-it)
+  - [Incremental and inception to date](#incremental-and-inception-to-date)
+  - [Example: NFL weekly stats](#example-nfl-weekly-stats)
 - [Slowly changing dimensions](#slowly-changing-dimensions)
   - [Why it matters](#why-it-matters)
   - [The types](#the-types)
@@ -100,6 +106,137 @@ Use one when:
 - several engines need the same tables
 
 For small data in one database, you do not need either.
+
+[Back to contents](#contents)
+
+## New data sources
+
+How to inspect a new source and decide how to load it.
+
+### Questions to ask first
+
+1. Is each file everything, or only what is new?
+2. Are the amounts for one period, or running totals?
+3. What makes a row unique?
+4. Can old rows change? How will we know?
+5. Are deleted rows marked, or do they disappear?
+6. What happens if a file is late, missing, or sent twice?
+
+Ask the owner of the data. Then check the answers with the steps below.
+
+### Inspect the data
+
+These examples use NFL weekly player stats and DuckDB. Replace the file and column names with yours.
+
+**1. See what is in it.**
+
+```sql
+summarize select * from 'stats.parquet';
+```
+
+This shows the type, lowest and highest value, and percentage of empty values for each column.
+
+**2. Find what one row means.** This is the **grain**. Guess the key, then count it:
+
+```sql
+select
+    count(*) as total_rows,
+    count(distinct (player_id, game_id)) as unique_keys
+from 'stats.parquet';
+```
+
+If the numbers are equal, the key is correct. If not, look at the duplicates before you continue.
+
+**3. Look for empty keys.** A row with an empty key cannot join to anything.
+
+```sql
+select count(*) from 'stats.parquet'
+where player_id is null or game_id is null;
+```
+
+**4. Find what each file covers.** Compare files from different days. If a new file still has the old periods, it is a full file.
+
+```sql
+select season, min(week), max(week), count(*)
+from 'stats.parquet'
+group by season;
+```
+
+**5. Check for running totals.** Look at one player, or one claim, over time. An amount that almost never goes down is probably a running total.
+
+```sql
+select week, rushing_yards from 'stats.parquet'
+where player_id = '<one player>'
+order by week;
+```
+
+**6. Find rows that changed.** Keep two copies from different days:
+
+```sql
+select * from 'new.parquet'
+except
+select * from 'old.parquet';
+```
+
+**7. Compare the columns** in old and new files. A renamed column or a new type can stop a load.
+
+### Choose how to load it
+
+| What you found | Load |
+| --- | --- |
+| Full file, small | Replace the whole table |
+| Full file for each period, such as a season | Replace only that period |
+| Only new rows | Add the rows. Record which files you loaded, so that you do not load one twice. |
+| New and changed rows | Match on the key. Update the rows that exist and add the others (`MERGE`). |
+| Running totals at a date | Save each file as a snapshot with its date |
+| Old values disappear, and you need them | Keep history. See [Slowly changing dimensions](#slowly-changing-dimensions). |
+
+Each of these must give the same result if you run it twice.
+
+### Incremental and inception to date
+
+Insurance and finance data often arrives in one of two forms. **Incremental** has the amount for one period. **Inception to date (ITD)** has the running total since the start.
+
+Payments on one claim:
+
+| Month | Incremental | ITD |
+| --- | --- | --- |
+| January | 100 | 100 |
+| February | 50 | 150 |
+| March | no row | 150 |
+| April | -20 | 130 |
+
+| | Incremental | ITD |
+| --- | --- | --- |
+| A missing file | Totals are wrong until you load it | The next file has the correct total |
+| The same file twice | Amounts count twice, unless you prevent it | Replace the snapshot for that date |
+| Common mistake | Loading a file twice | Adding the months together |
+
+To get a running total from incremental amounts:
+
+```sql
+sum(amount) over (partition by claim_id order by month) as itd_amount
+```
+
+To get the amount for each period from ITD:
+
+```sql
+itd_amount - lag(itd_amount, 1, 0) over (partition by claim_id order by month) as amount
+```
+
+If a month is missing, the next amount covers both months.
+
+### Example: NFL weekly stats
+
+| Question | Result |
+| --- | --- |
+| What does one row mean? | One player in one game. 492,303 rows and 492,303 unique keys, 1999 to 2026. |
+| Empty keys? | None in 2026 |
+| What does a file cover? | One full season |
+| Running totals? | No. Each row is for one game. |
+| Same columns in each file? | Yes, 150 columns in all 28 files |
+| Do old files change? | Yes. 19 past or current seasons had a new file on January 1, 2027. |
+| **Decision** | **Replace one season at a time, and refresh past seasons on a schedule** |
 
 [Back to contents](#contents)
 
