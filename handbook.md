@@ -13,6 +13,7 @@ Short answers on data engineering topics. Select a link to go to a section.
   - [Why it matters](#why-it-matters)
   - [The types](#the-types)
   - [What Type 2 looks like](#what-type-2-looks-like)
+  - [What happens on each load](#what-happens-on-each-load)
   - [Build Type 2 when the source has history](#build-type-2-when-the-source-has-history)
   - [Build Type 2 when the source has only current values](#build-type-2-when-the-source-has-only-current-values)
   - [Join facts to Type 2](#join-facts-to-type-2)
@@ -138,6 +139,23 @@ Types 1 and 2 are the most common. One table can use both: Type 2 for team, and 
 - A null `valid_to` marks the current row.
 
 This example uses week numbers in one season. Most tables use dates.
+
+### What happens on each load
+
+`load_date` shows when we received the data. `valid_from` and `valid_to` show when the value was true.
+
+| Layer | On each load | Keeps history |
+| --- | --- | --- |
+| Raw | Adds a dated folder | Yes, every file received |
+| Bronze | Overwrites with the newest file | Only what is in that file |
+| Type 2 dimension | Closes the old row and adds a new one when a value changes | Yes, one row for each period |
+
+The way to build Type 2 depends on the source:
+
+| The source has | Build Type 2 by |
+| --- | --- |
+| Full history, such as weekly rosters | Rebuilding from all rows |
+| Only current values, such as a customer table | Comparing each load with the last one |
 
 ### Build Type 2 when the source has history
 
