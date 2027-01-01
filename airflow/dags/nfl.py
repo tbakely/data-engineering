@@ -4,6 +4,9 @@ from datetime import datetime
 from airflow.providers.standard.operators.bash import BashOperator
 from airflow.sdk import DAG
 
+# Each dataset has two scripts in ingestion/nflverse: <name>.py and load_<name>.py.
+DATASETS = ["schedules", "weekly_stats"]
+
 with DAG(
     dag_id="nfl",
     schedule="0 11 * * *",  # 11:00 UTC each day, after nflverse updates.
@@ -12,8 +15,7 @@ with DAG(
     max_active_runs=1,
     max_active_tasks=1,  # Run one task at a time.
 ):
-    # Each dataset has two scripts: <name>.py and load_<name>.py.
-    for name in ["schedules", "weekly_stats"]:
+    for name in DATASETS:
         save = BashOperator(
             task_id=f"save_{name}",
             bash_command=f"python ingestion/nflverse/{name}.py",
