@@ -167,6 +167,28 @@ To stop sharing the port:
 tailscale serve --tcp=5432 off
 ```
 
+## 9. Run Airflow
+
+Do these steps on the server, in the top folder of the repository.
+
+1. Start Airflow:
+
+   ```
+   bash airflow/setup.sh
+   ```
+
+   Result: the script prints `Airflow is ready`. **Tested on Ubuntu 24.04.**
+
+2. Share the website with your Tailscale devices:
+
+   ```
+   tailscale serve --bg 8080
+   ```
+
+   Result: the command prints an address that works on your phone.
+
+To apply a change later, run `git pull`. If packages or settings changed, run `bash airflow/setup.sh` again.
+
 ## To do
 
 - Test that Postgres starts after a restart.

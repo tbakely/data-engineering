@@ -25,6 +25,9 @@ Short answers on data engineering topics. Select a link to go to a section.
   - [Why back up](#why-back-up)
   - [What makes a backup reliable](#what-makes-a-backup-reliable)
   - [Two questions to ask about any backup](#two-questions-to-ask-about-any-backup)
+- [Schedulers](#schedulers)
+  - [How we run Airflow](#how-we-run-airflow)
+  - [Choosing a scheduler for a client](#choosing-a-scheduler-for-a-client)
 - [CI/CD](#cicd)
   - [CI/CD terms](#cicd-terms)
   - [Why use CI](#why-use-ci)
@@ -289,6 +292,40 @@ The answers set the backup schedule and the cost.
 - **Design reviews:** ask for the RPO, the RTO, and the date of the last restore test.
 - **Pipelines:** use the same practices. Stop on errors, make runs idempotent, and check the output.
 - **Managed platforms:** find out what the platform recovers, for how long, and what you must do yourself.
+
+[Back to contents](#contents)
+
+## Schedulers
+
+A scheduler runs jobs in the right order, at the right time, and shows what failed.
+
+### How we run Airflow
+
+Example files: [airflow](airflow).
+
+```
+airflow-db       stores Airflow's own records
+api-server       the website and API
+scheduler        decides what to run, and runs it
+dag-processor    reads the DAG files
+```
+
+| Choice | Why |
+| --- | --- |
+| Airflow has its own database | A problem in one database does not stop the other |
+| The DAG only runs scripts from `ingestion/` | You can run and test the scripts without Airflow |
+| Only the scheduler has the data warehouse password | The website cannot reach the data |
+| A task runs only if the task before it works | A failed download does not change the tables |
+
+### Choosing a scheduler for a client
+
+| Situation | Use |
+| --- | --- |
+| All the work is in Fabric or Snowflake | The scheduler in that platform |
+| The work covers several systems | Managed Airflow, such as Astronomer, AWS MWAA, or Google Cloud Composer |
+| Data cannot leave the client's servers | Self-hosted Airflow with its own database |
+
+Managed Airflow has a monthly cost. In return, the client does not have to handle upgrades, security fixes, and failures. Ask who will look after the system when your work ends.
 
 [Back to contents](#contents)
 
