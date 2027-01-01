@@ -80,6 +80,22 @@ Run these commands in the top folder of the repository. On Windows, use WSL.
 
 Result: the table `bronze.schedules` has one row for each game. Both scripts are safe to run again.
 
+## Run it every day
+
+Airflow runs both scripts each day at 11:00 UTC. It uses about 1 GB of memory.
+
+1. Complete the [Quick start](#quick-start).
+2. In the top folder of the repository, run:
+
+   ```
+   bash airflow/setup.sh
+   ```
+
+3. Open http://localhost:8080. The user is `admin`. The password is `ADMIN_PASSWORD` in `airflow/.env`.
+4. Open the `nfl` DAG and select **Trigger** to run it now.
+
+Result: both tasks are green.
+
 ## Contents
 
 | Path | Purpose |
@@ -87,7 +103,8 @@ Result: the table `bronze.schedules` has one row for each game. Both scripts are
 | [docs/server-setup.md](docs/server-setup.md) | Set up an old Mac as a home server |
 | [infra/postgres](infra/postgres) | Postgres with a daily backup, in Docker |
 | [ingestion/nflverse](ingestion/nflverse) | Save NFL data as raw files and load it into Postgres |
-| [handbook.md](handbook.md) | Reference guide: data flow, setup scripts, backups, CI/CD, access, and work tracking |
+| [airflow](airflow) | Run the scripts each day |
+| [handbook.md](handbook.md) | Reference guide: data flow, changing dimensions, setup scripts, backups, schedulers, CI/CD, access, and work tracking |
 
 ## Roadmap
 
