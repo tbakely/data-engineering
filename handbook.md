@@ -13,6 +13,7 @@ Short answers on data engineering topics. Select a link to go to a section.
   - [Questions to ask first](#questions-to-ask-first)
   - [Inspect the data](#inspect-the-data)
   - [Choose how to load it](#choose-how-to-load-it)
+  - [Process only what changed](#process-only-what-changed)
   - [Incremental and inception to date](#incremental-and-inception-to-date)
   - [Example: NFL weekly stats](#example-nfl-weekly-stats)
 - [Slowly changing dimensions](#slowly-changing-dimensions)
@@ -33,6 +34,7 @@ Short answers on data engineering topics. Select a link to go to a section.
   - [Two questions to ask about any backup](#two-questions-to-ask-about-any-backup)
 - [Schedulers](#schedulers)
   - [How we run Airflow](#how-we-run-airflow)
+  - [Ways to start a pipeline](#ways-to-start-a-pipeline)
   - [Choosing a scheduler for a client](#choosing-a-scheduler-for-a-client)
 - [CI/CD](#cicd)
   - [CI/CD terms](#cicd-terms)
@@ -193,6 +195,26 @@ select * from 'old.parquet';
 
 Each of these must give the same result if you run it twice.
 
+### Process only what changed
+
+Example files: [weekly_stats.py](ingestion/nflverse/weekly_stats.py) and [load_weekly_stats.py](ingestion/nflverse/load_weekly_stats.py).
+
+Compare the time the source changed with the time of your last copy. Use the same rule for the download and the load:
+
+| Case | Action |
+| --- | --- |
+| You do not have it | Process it |
+| The source is newer than your copy | Process it again |
+| Your copy is newer | Skip it |
+
+With this rule, a pipeline repairs itself. If a file or a season is missing, the next run replaces it.
+
+| Where to record the time | Use it when |
+| --- | --- |
+| The saved time of the file | You have one computer. A copied file can have the wrong time. |
+| A column in the table, such as `loaded_at` | You replace data in parts, such as seasons |
+| A separate table that lists each load | You have many sources, or need a record of every load |
+
 ### Incremental and inception to date
 
 Insurance and finance data often arrives in one of two forms. **Incremental** has the amount for one period. **Inception to date (ITD)** has the running total since the start.
@@ -235,8 +257,8 @@ If a month is missing, the next amount covers both months.
 | What does a file cover? | One full season |
 | Running totals? | No. Each row is for one game. |
 | Same columns in each file? | Yes, 150 columns in all 28 files |
-| Do old files change? | Yes. 19 past or current seasons had a new file on January 1, 2027. |
-| **Decision** | **Replace one season at a time, and refresh past seasons on a schedule** |
+| Do old files change? | Yes. 18 past seasons had a new file on January 1, 2027. |
+| **Decision** | **Replace a season when its file changes** |
 
 [Back to contents](#contents)
 
@@ -453,6 +475,16 @@ dag-processor    reads the DAG files
 | The DAG only runs scripts from `ingestion/` | You can run and test the scripts without Airflow |
 | Only the scheduler has the data warehouse password | The website cannot reach the data |
 | A task runs only if the task before it works | A failed download does not change the tables |
+
+### Ways to start a pipeline
+
+| | Starts when | Use it when |
+| --- | --- | --- |
+| Schedule | The clock says so | Data is daily, or you do not control the source |
+| Sensor | A regular check finds something new | A file arrives at a different time each day |
+| Event | The source sends a signal, such as "new file" | Data is needed in minutes |
+
+We use a schedule. The script then asks the source what changed. Keep this check with events too, because an event can be missed or sent twice.
 
 ### Choosing a scheduler for a client
 
