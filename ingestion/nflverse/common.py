@@ -35,11 +35,11 @@ def connect():
 
 def read_as_text(path):
     """Return a query that reads raw files with every column as text. dbt sets the types later."""
-    # hive_partitioning: do not add columns from the folder names.
+    # hive_partitioning: add the value in the folder name as a column, such as season.
     # union_by_name: if files have different columns, use all of them.
     return (
         "select columns(*)::varchar, now() as loaded_at "
-        f"from read_parquet('{path}', hive_partitioning = false, union_by_name = true)"
+        f"from read_parquet('{path}', hive_partitioning = true, union_by_name = true)"
     )
 
 
