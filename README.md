@@ -59,10 +59,11 @@ Run these commands in the top folder of the repository. On Windows, use WSL.
    pip install -r ingestion/requirements.txt
    ```
 
-2. Save the NFL schedule as a raw file:
+2. Save the NFL schedule and weekly player stats as raw files:
 
    ```
    python3 ingestion/nflverse/schedules.py
+   python3 ingestion/nflverse/weekly_stats.py
    ```
 
 3. Set the database login. If Postgres is on another computer, change `localhost` and copy the password from that computer:
@@ -72,17 +73,23 @@ Run these commands in the top folder of the repository. On Windows, use WSL.
    export PGPASSWORD="$(cut -d= -f2 infra/postgres/.env)"
    ```
 
-4. Load the file into Postgres:
+4. Load the files into Postgres:
 
    ```
    python3 ingestion/nflverse/load_schedules.py
+   python3 ingestion/nflverse/load_weekly_stats.py
    ```
 
-Result: the table `bronze.schedules` has one row for each game. Both scripts are safe to run again.
+Result: Postgres has two tables. All the scripts are safe to run again.
+
+| Table | One row for each |
+| --- | --- |
+| `bronze.schedules` | Game |
+| `bronze.weekly_stats` | Player and game |
 
 ## Run it every day
 
-Airflow runs both scripts each day at 11:00 UTC. It uses about 1 GB of memory.
+Airflow runs these scripts each day at 11:00 UTC. It uses about 1 GB of memory.
 
 1. Complete the [Quick start](#quick-start).
 2. In the top folder of the repository, run:
@@ -94,7 +101,7 @@ Airflow runs both scripts each day at 11:00 UTC. It uses about 1 GB of memory.
 3. Open http://localhost:8080. The user is `admin`. The password is `ADMIN_PASSWORD` in `airflow/.env`.
 4. Open the `nfl` DAG and select **Trigger** to run it now.
 
-Result: both tasks are green.
+Result: all tasks are green.
 
 ## Contents
 
