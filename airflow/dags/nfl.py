@@ -1,5 +1,7 @@
 """Save NFL data as raw files and load it into Postgres each day."""
+import tomllib
 from datetime import datetime, timedelta
+from pathlib import Path
 
 from airflow.providers.standard.operators.bash import BashOperator
 from airflow.providers.standard.operators.python import PythonOperator
@@ -7,8 +9,11 @@ from airflow.sdk import DAG
 
 from alerts import send_failure, send_success
 
-# Each dataset has two scripts in ingestion/nflverse: <name>.py and load_<name>.py.
-DATASETS = ["schedules", "weekly_stats"]
+# These datasets share save_seasons.py and load_seasons.py.
+SEASON_DATASETS = tomllib.loads(Path("/repo/ingestion/nflverse/datasets.toml").read_text())
+
+# These datasets have their own scripts: save_<name>.py and load_<name>.py.
+OTHER_DATASETS = ["schedules"]
 
 # Settings for every task.
 TASK_DEFAULTS = {
@@ -30,15 +35,16 @@ with DAG(
     # Runs only if every load works.
     report = PythonOperator(task_id="report_success", python_callable=send_success)
 
-    for name in DATASETS:
+    for name in [*OTHER_DATASETS, *SEASON_DATASETS]:
+        script = f"seasons.py {name}" if name in SEASON_DATASETS else f"{name}.py"
         save = BashOperator(
             task_id=f"save_{name}",
-            bash_command=f"python ingestion/nflverse/{name}.py",
+            bash_command=f"python ingestion/nflverse/save_{script}",
             cwd="/repo",
         )
         load = BashOperator(
             task_id=f"load_{name}",
-            bash_command=f"python ingestion/nflverse/load_{name}.py",
+            bash_command=f"python ingestion/nflverse/load_{script}",
             cwd="/repo",
         )
         save >> load >> report
