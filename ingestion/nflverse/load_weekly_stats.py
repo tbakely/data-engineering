@@ -28,5 +28,5 @@ for file in files:
     if loaded.get(season, 0) > file.stat().st_mtime:
         continue
 
-    replace_rows(db, TABLE, read(file), where=f"season = {season}")
-    print(f"Loaded season {season}")
+    rows = replace_rows(db, TABLE, read(file), where=f"season = {season}")
+    print(f"Loaded {rows:,} rows for season {season}")

@@ -103,6 +103,22 @@ Airflow runs these scripts each day at 11:00 UTC. It uses about 1 GB of memory.
 
 Result: all tasks are green.
 
+### Get messages in Discord
+
+This step is optional. Airflow can send a message when a task fails and when the full run succeeds.
+
+1. In Discord, open the channel settings. Select **Integrations** > **Webhooks** > **New Webhook**, and copy the URL.
+2. Add these lines to `airflow/.env`. Keep the webhook private, because anyone who has it can post in the channel.
+
+   ```
+   DISCORD_WEBHOOK=<webhook URL>
+   AIRFLOW_URL=<address of your Airflow website>
+   ```
+
+   `AIRFLOW_URL` sets the links in the messages. Without it, they use `http://localhost:8080`.
+
+3. Run `bash airflow/setup.sh` again.
+
 ## Contents
 
 | Path | Purpose |

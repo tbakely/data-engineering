@@ -18,6 +18,8 @@ x-airflow: &airflow
     AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "false"
     AIRFLOW__CORE__EXECUTION_API_SERVER_URL: http://api-server:8080/execution/
     AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg://airflow:${AIRFLOW_DB_PASSWORD}@airflow-db/airflow
+    # The website address to use in alerts.
+    AIRFLOW__API__BASE_URL: ${AIRFLOW_URL:-http://localhost:8080}
     # Encrypts passwords that Airflow stores.
     AIRFLOW__CORE__FERNET_KEY: ${FERNET_KEY}
     # Lets the services prove who they are to each other.
@@ -89,6 +91,8 @@ services:
       PGUSER: postgres
       PGPASSWORD: ${POSTGRES_PASSWORD}
       PGDATABASE: warehouse
+      # Optional. Failed tasks send a message here.
+      DISCORD_WEBHOOK: ${DISCORD_WEBHOOK:-}
     networks: [default, server]
 
   # Reads the DAG files.

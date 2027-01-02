@@ -15,5 +15,5 @@ query = f"select * from read_parquet('{file}', hive_partitioning = true)"
 
 db = connect()
 db.execute(f"create table if not exists {TABLE} as {query} limit 0")
-replace_rows(db, TABLE, query)
-print(f"Loaded {file}")
+rows = replace_rows(db, TABLE, query)
+print(f"Loaded {rows:,} rows")
