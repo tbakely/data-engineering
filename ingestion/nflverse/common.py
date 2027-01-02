@@ -33,6 +33,16 @@ def connect():
     return db
 
 
+def read_as_text(path):
+    """Return a query that reads raw files with every column as text. dbt sets the types later."""
+    # hive_partitioning: do not add columns from the folder names.
+    # union_by_name: if files have different columns, use all of them.
+    return (
+        "select columns(*)::varchar, now() as loaded_at "
+        f"from read_parquet('{path}', hive_partitioning = false, union_by_name = true)"
+    )
+
+
 def replace_rows(db, table, query, where="true"):
     """Replace rows in one transaction and return the count. If a step fails, the old rows stay."""
     db.execute("begin")

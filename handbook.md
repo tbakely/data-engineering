@@ -8,6 +8,7 @@ Short answers on data engineering topics. Select a link to go to a section.
   - [The same flow on each platform](#the-same-flow-on-each-platform)
   - [Why keep raw files](#why-keep-raw-files)
   - [Rules for raw files](#rules-for-raw-files)
+  - [Data types and staging](#data-types-and-staging)
   - [Delta and Iceberg](#delta-and-iceberg)
 - [New data sources](#new-data-sources)
   - [Questions to ask first](#questions-to-ask-first)
@@ -61,7 +62,7 @@ source -> raw files -> bronze tables -> dbt -> silver -> gold
 | Layer | Purpose |
 | --- | --- |
 | Raw | Files as received. Never edit them. |
-| Bronze | Raw data loaded into tables, with no business logic |
+| Bronze | Raw data loaded into tables as text, with no business logic |
 | Silver | Clean data with correct types and no duplicates |
 | Gold | Data ready for reports and analysis |
 
@@ -99,6 +100,41 @@ Example: [save_schedules.py](ingestion/nflverse/save_schedules.py).
 | Keep raw files out of git | Git is for code. Data files make it large and slow. |
 
 Fix problems in silver, not in raw. For example, nflverse stores the game date as text, so the silver model changes it to a date.
+
+### Data types and staging
+
+Load every bronze column as text. Set the types in the next step.
+
+| Layer | Types |
+| --- | --- |
+| Raw | As received |
+| Bronze | Text. A load does not stop because a type changed, and no value is rounded or lost. |
+| Silver (staging) | You choose the type of each column that you use |
+
+CSV and Excel files have no types, so a tool must guess. A guess can change the policy number `00123` to `123`. A date such as `01/02/2026` can be January 2 or February 1. Load them as text and decide yourself.
+
+A **staging model** is the first part of silver. Make one for each source table. It selects columns, renames them, sets types, cleans values, and removes duplicates:
+
+```sql
+select
+    player_id,
+    game_id,
+    season::int as season,
+    rushing_yards::int as rushing_yards
+from bronze.weekly_stats
+```
+
+If some values do not fit the type, choose what to do. This example makes them empty:
+
+```sql
+case
+    when pg_input_is_valid(jersey_number, 'integer') then jersey_number::int
+end as jersey_number
+```
+
+Snowflake has `try_to_number`, and Fabric has `try_cast`. Count the values that became empty. A few can be normal. Many mean that the source changed.
+
+In a text column, `9` sorts after `10`. Convert the column before you sort or add.
 
 ### Delta and Iceberg
 
@@ -182,7 +218,7 @@ except
 select * from 'old.parquet';
 ```
 
-**7. Compare the columns** in old and new files. A renamed column or a new type can stop a load.
+**7. Compare the columns** in old and new files. A renamed column or a new type can cause wrong results later.
 
 ```sql
 select name, string_agg(distinct type, ', ') as types
@@ -191,7 +227,7 @@ group by name
 having count(distinct type) > 1;
 ```
 
-In the NFL rosters, jersey numbers were text until 2015 because of values such as `69B`. Now they are whole numbers. Choose a type that fits all the files.
+In the NFL rosters, jersey numbers were text until 2015 because of values such as `69B`. Now they are whole numbers. See [Data types and staging](#data-types-and-staging).
 
 **8. Explain the duplicates.** Find which columns differ between the repeated rows, then follow one example over time. Continue until you can explain every one.
 

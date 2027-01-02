@@ -82,7 +82,7 @@ Run these commands in the top folder of the repository. On Windows, use WSL.
    python3 ingestion/nflverse/load_seasons.py weekly_rosters
    ```
 
-Result: Postgres has three tables. All the scripts are safe to run again.
+Result: Postgres has three tables. All columns are text, except `loaded_at`. All the scripts are safe to run again.
 
 | Table | One row for each |
 | --- | --- |
