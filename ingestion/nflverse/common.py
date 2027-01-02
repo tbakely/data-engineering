@@ -22,8 +22,9 @@ def connect():
 
 
 def replace_rows(db, table, query, where="true"):
-    """Replace rows in one transaction. If a step fails, the old rows stay."""
+    """Replace rows in one transaction and return the count. If a step fails, the old rows stay."""
     db.execute("begin")
     db.execute(f"delete from {table} where {where}")
-    db.execute(f"insert into {table} by name {query}")
+    rows = db.execute(f"insert into {table} by name {query}").fetchall()[0][0]
     db.execute("commit")
+    return rows

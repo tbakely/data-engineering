@@ -34,6 +34,7 @@ Short answers on data engineering topics. Select a link to go to a section.
   - [Two questions to ask about any backup](#two-questions-to-ask-about-any-backup)
 - [Schedulers](#schedulers)
   - [How we run Airflow](#how-we-run-airflow)
+  - [Alerts](#alerts)
   - [Ways to start a pipeline](#ways-to-start-a-pipeline)
   - [Choosing a scheduler for a client](#choosing-a-scheduler-for-a-client)
 - [CI/CD](#cicd)
@@ -476,6 +477,25 @@ dag-processor    reads the DAG files
 | Only the scheduler has the data warehouse password | The website cannot reach the data |
 | A task runs only if the task before it works | A failed download does not change the tables |
 
+### Alerts
+
+Example file: [alerts.py](airflow/dags/alerts.py).
+
+| Message | Sent when | How many |
+| --- | --- | --- |
+| Failed | A task fails its last try | One for each failed task |
+| Succeeded | Every load in a main pipeline works | One for each run |
+
+Rules we follow:
+
+- **Try again first.** Most download errors are temporary. Send a message only after the last try.
+- **Show the reason.** Include the error, the start time, the number of tries, and a link to the log.
+- **Keep success messages short.** Send one for each main pipeline, not for each task. If the message does not arrive, something is wrong.
+- **Set a time limit.** A task that hangs does not fail, so it does not send an alert.
+- **Cause a failure on purpose** to test the alert.
+
+An alert cannot tell you that the server is off. For that, another system must expect a signal and warn you when it does not arrive.
+
 ### Ways to start a pipeline
 
 | | Starts when | Use it when |
@@ -529,13 +549,15 @@ This repository uses CI only. We update the server by hand, because one server d
 2. GitHub starts a new Linux VM.
 3. The VM clones the repository and runs `setup.sh`, which tests a restore.
 4. The VM runs `setup.sh` again and checks that the password did not change.
-5. The PR shows pass or fail. GitHub deletes the VM.
+5. The VM starts Airflow and checks that each DAG file loads.
+6. The PR shows pass or fail. GitHub deletes the VM.
 
 If a command returns an exit code other than 0, the step fails. This is why scripts must stop on errors.
 
 ### What it does not test
 
 - macOS steps, such as sleep settings and Tailscale
+- a full run of the pipeline. It checks only that each DAG file loads.
 - Windows
 - your real data
 

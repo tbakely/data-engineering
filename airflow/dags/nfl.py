@@ -1,11 +1,22 @@
 """Save NFL data as raw files and load it into Postgres each day."""
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from airflow.providers.standard.operators.bash import BashOperator
+from airflow.providers.standard.operators.python import PythonOperator
 from airflow.sdk import DAG
+
+from alerts import send_failure, send_success
 
 # Each dataset has two scripts in ingestion/nflverse: <name>.py and load_<name>.py.
 DATASETS = ["schedules", "weekly_stats"]
+
+# Settings for every task.
+TASK_DEFAULTS = {
+    "retries": 2,
+    "retry_delay": timedelta(minutes=5),
+    "execution_timeout": timedelta(minutes=30),
+    "on_failure_callback": send_failure,
+}
 
 with DAG(
     dag_id="nfl",
@@ -14,7 +25,11 @@ with DAG(
     catchup=False,  # Do not run for past days.
     max_active_runs=1,
     max_active_tasks=1,  # Run one task at a time.
+    default_args=TASK_DEFAULTS,
 ):
+    # Runs only if every load works.
+    report = PythonOperator(task_id="report_success", python_callable=send_success)
+
     for name in DATASETS:
         save = BashOperator(
             task_id=f"save_{name}",
@@ -26,4 +41,4 @@ with DAG(
             bash_command=f"python ingestion/nflverse/load_{name}.py",
             cwd="/repo",
         )
-        save >> load
+        save >> load >> report
