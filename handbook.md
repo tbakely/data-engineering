@@ -143,7 +143,7 @@ end as jersey_number
 
 Snowflake has `try_to_number`, and Fabric has `try_cast`. Count the values that became empty. A few can be normal. Many mean that the source changed.
 
-In a text column, `9` sorts after `10`. Convert the column before you sort or add.
+In a text column, `9` sorts after `10`, and `55` is not equal to `55.0`. Convert the column before you sort, add, join, or compare. In Postgres, text such as `55.0` needs two steps: `play_id::numeric::int`.
 
 ### Delta and Iceberg
 
@@ -264,7 +264,7 @@ Each of these must give the same result if you run it twice.
 
 ### Process only what changed
 
-Example files: [save_seasons.py](ingestion/nflverse/save_seasons.py) and [load_seasons.py](ingestion/nflverse/load_seasons.py).
+Example files: [save_dataset.py](ingestion/nflverse/save_dataset.py) and [load_dataset.py](ingestion/nflverse/load_dataset.py).
 
 Compare the time the source changed with the time of your last copy. Use the same rule for the download and the load:
 
