@@ -1,4 +1,4 @@
-# Postgres with a daily backup.
+# Postgres, with an optional daily backup.
 # Start: docker compose up -d
 # Warning: "docker compose down -v" deletes the database.
 name: server
@@ -20,7 +20,9 @@ services:
       timeout: 5s
       retries: 20
 
+  # Optional. Runs only if .env has COMPOSE_PROFILES=backup.
   backup:
+    profiles: [backup]
     image: postgres:17
     # These two lines let the container stop at once. Without them, it takes 10 seconds.
     init: true

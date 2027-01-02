@@ -38,6 +38,7 @@ Short answers on data engineering topics. Select a link to go to a section.
   - [Why use a setup script](#why-use-a-setup-script)
   - [What makes a setup script reliable](#what-makes-a-setup-script-reliable)
   - [Why back up](#why-back-up)
+  - [Back up or rebuild](#back-up-or-rebuild)
   - [What makes a backup reliable](#what-makes-a-backup-reliable)
   - [Two questions to ask about any backup](#two-questions-to-ask-about-any-backup)
 - [Schedulers](#schedulers)
@@ -143,7 +144,7 @@ end as jersey_number
 
 Snowflake has `try_to_number`, and Fabric has `try_cast`. Count the values that became empty. A few can be normal. Many mean that the source changed.
 
-In a text column, `9` sorts after `10`. Convert the column before you sort or add.
+In a text column, `9` sorts after `10`, and `55` is not equal to `55.0`. Convert the column before you sort, add, join, or compare. In Postgres, text such as `55.0` needs two steps: `play_id::numeric::int`.
 
 ### Delta and Iceberg
 
@@ -264,7 +265,7 @@ Each of these must give the same result if you run it twice.
 
 ### Process only what changed
 
-Example files: [save_seasons.py](ingestion/nflverse/save_seasons.py) and [load_seasons.py](ingestion/nflverse/load_seasons.py).
+Example files: [save_dataset.py](ingestion/nflverse/save_dataset.py) and [load_dataset.py](ingestion/nflverse/load_dataset.py).
 
 Compare the time the source changed with the time of your last copy. Use the same rule for the download and the load:
 
@@ -565,7 +566,7 @@ Tools such as Terraform apply the same idea to cloud platforms.
 | Check requirements first | You find problems before anything changes | Checks Docker and looks for an existing database |
 | Make it safe to run again | You can fix a problem and run it again | Keeps `.env` if it exists |
 | Keep secrets out of code | Passwords do not get into git | Writes the password to `.env` |
-| Test the result | "It ran" does not mean "it works" | Restores a backup |
+| Test the result | "It ran" does not mean "it works" | Waits until Postgres is healthy, and tests a restore if backups are on |
 | Test on a clean computer | You find problems that your own computer hides | Tested in a new Ubuntu VM |
 
 A script that is safe to run again is called **idempotent**. The same rule applies to pipelines: a second run must not create duplicate data.
@@ -580,6 +581,21 @@ A Docker volume keeps data when a container is deleted. It does not protect you 
 
 A backup lets you go back to an earlier copy.
 
+### Back up or rebuild
+
+If you can build a table again, you do not need a backup of it. Protect the source data instead.
+
+| Data | Protect it by |
+| --- | --- |
+| Raw files | Keeping a copy on another computer or in cloud storage |
+| Bronze, silver, and gold | Building them again from the raw files |
+| History that the source does not keep, such as a dbt snapshot | **A backup**, because you cannot build it again |
+| Data that people enter by hand | **A backup** |
+
+Test the rebuild, as you would test a restore. Time it, because that is how long a recovery takes.
+
+In this project, database backups are off. To turn them on, see the [README](README.md#back-up-the-database).
+
 ### What makes a backup reliable
 
 | Practice | Why it helps | In our files |
@@ -587,7 +603,7 @@ A backup lets you go back to an earlier copy.
 | Schedule it | It does not depend on memory | The `backup` container runs it every 24 hours |
 | Write to a temporary file, then rename it | A failed run does not replace a good backup | `backup.sh` writes `.partial` first |
 | Check the file | You find an unreadable file early | `pg_restore --list` |
-| Test a restore | It proves you can get the data back | `setup.sh` does this each time it runs |
+| Test a restore | It proves you can get the data back | `setup.sh` does this each time it runs, if backups are on |
 | Keep more than one | You may find a problem days later | Keeps the newest 7 |
 | Keep a copy on another computer | One failed disk does not delete everything | **Not done** |
 | Send an alert on failure | You know when backups stop | **Not done** |
@@ -699,8 +715,8 @@ This repository uses CI only. We update the server by hand, because one server d
 
 1. You open a PR or push to its branch.
 2. GitHub starts a new Linux VM.
-3. The VM clones the repository and runs `setup.sh`, which tests a restore.
-4. The VM runs `setup.sh` again and checks that the password did not change.
+3. The VM clones the repository and runs `setup.sh`.
+4. The VM turns on backups and runs `setup.sh` again. This tests a restore and checks that the password did not change.
 5. The VM starts Airflow and checks that each DAG file loads.
 6. The PR shows pass or fail. GitHub deletes the VM.
 

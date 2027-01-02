@@ -9,8 +9,8 @@ from airflow.sdk import DAG
 
 from alerts import send_failure, send_success
 
-# These datasets share save_seasons.py and load_seasons.py.
-SEASON_DATASETS = tomllib.loads(Path("/repo/ingestion/nflverse/datasets.toml").read_text())
+# These datasets share save_dataset.py and load_dataset.py.
+SHARED_DATASETS = tomllib.loads(Path("/repo/ingestion/nflverse/datasets.toml").read_text())
 
 # These datasets have their own scripts: save_<name>.py and load_<name>.py.
 OTHER_DATASETS = ["schedules"]
@@ -35,8 +35,8 @@ with DAG(
     # Runs only if every load works.
     report = PythonOperator(task_id="report_success", python_callable=send_success)
 
-    for name in [*OTHER_DATASETS, *SEASON_DATASETS]:
-        script = f"seasons.py {name}" if name in SEASON_DATASETS else f"{name}.py"
+    for name in [*OTHER_DATASETS, *SHARED_DATASETS]:
+        script = f"dataset.py {name}" if name in SHARED_DATASETS else f"{name}.py"
         save = BashOperator(
             task_id=f"save_{name}",
             bash_command=f"python ingestion/nflverse/save_{script}",

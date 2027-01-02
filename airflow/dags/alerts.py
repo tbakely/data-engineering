@@ -41,7 +41,7 @@ def send_card(title, color, text, links, started, fields=()):
     card = {
         "title": title,
         "color": color,
-        "description": f"```\n{text[-1500:]}\n```\n" + "  |  ".join(f"[{name}]({url})" for name, url in links.items()),
+        "description": f"```\n{text[-3500:]}\n```\n" + "  |  ".join(f"[{name}]({url})" for name, url in links.items()),
         "fields": [{"name": name, "value": value, "inline": True} for name, value in fields.items()],
     }
     # Discord rejects Python's default User-Agent.
@@ -68,10 +68,9 @@ def send_failure(context):
 
 def send_success(ti, dag_run, task, **_):
     """Use as the last task of a main pipeline. Lists what each task before it printed."""
-    text = ""
-    for task_id in sorted(task.upstream_task_ids):
-        lines = script_output(ti.dag_id, ti.run_id, task_id) or ["Nothing new"]
-        text += f"{task_id}\n" + "".join(f"  {line}\n" for line in lines)
+    output = {task_id: script_output(ti.dag_id, ti.run_id, task_id) for task_id in sorted(task.upstream_task_ids)}
+    text = "".join("\n  ".join([task_id, *lines]) + "\n" for task_id, lines in output.items() if lines)
+    text += f"{sum(not lines for lines in output.values())} with nothing new"
     send_card(
         title=f"Succeeded: {ti.dag_id}",
         color=GREEN,

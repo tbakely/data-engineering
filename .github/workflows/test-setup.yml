@@ -18,11 +18,12 @@ jobs:
       - name: Clone the repository
         uses: actions/checkout@v7
 
-      - name: Run setup and test a restore
+      - name: Run setup
         run: bash setup.sh
 
-      - name: Run setup again and check that the password is the same
+      - name: Turn on backups, run setup again, and check that .env is the same
         run: |
+          echo "COMPOSE_PROFILES=backup" >> .env
           cp .env /tmp/first.env
           bash setup.sh
           cmp .env /tmp/first.env

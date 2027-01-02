@@ -1,5 +1,6 @@
 #!/bin/bash
-# Creates .env, starts Postgres and the daily backup, then tests a restore.
+# Creates .env and starts Postgres.
+# If .env has COMPOSE_PROFILES=backup, also starts the daily backup and tests a restore.
 # Safe to run again. Needs bash. On Windows, run it in WSL.
 # Run: bash setup.sh
 
@@ -37,19 +38,22 @@ fi
 
 # Start the containers.
 # -d: run in the background.
-# --wait: continue when Postgres is healthy and the backup service is running.
+# --wait: continue when Postgres is healthy.
 docker compose up -d --wait
 
-# Wait up to 30 seconds for the first backup.
-# The loop checks for a .dump file once each second and stops when it finds one.
-for _ in $(seq 1 30); do
-  if ls backups/*.dump > /dev/null 2>&1; then break; fi
-  sleep 1
-done
+# Test a restore if backups are on.
+if grep -q "^COMPOSE_PROFILES=backup" .env; then
+  # Wait up to 5 minutes for the first backup.
+  # The loop checks for a .dump file once each second and stops when it finds one.
+  for _ in $(seq 1 300); do
+    if ls backups/*.dump > /dev/null 2>&1; then break; fi
+    sleep 1
+  done
 
-# Run the restore test inside the backup container.
-# -T: do not open an interactive terminal.
-docker compose exec -T backup bash /scripts/restore-test.sh
+  # Run the restore test inside the backup container.
+  # -T: do not open an interactive terminal.
+  docker compose exec -T backup bash /scripts/restore-test.sh
+fi
 
 # The script gets here only if every step worked.
 echo "Setup complete."
