@@ -127,7 +127,7 @@ This step is optional. Airflow can send a message when a task fails and when the
 | [infra/postgres](infra/postgres) | Postgres with a daily backup, in Docker |
 | [ingestion/nflverse](ingestion/nflverse) | Save NFL data as raw files and load it into Postgres |
 | [airflow](airflow) | Run the scripts each day |
-| [handbook.md](handbook.md) | Reference guide: data flow, new data sources, changing dimensions, setup scripts, backups, schedulers, CI/CD, access, and work tracking |
+| [handbook.md](handbook.md) | Reference guide: data flow, new data sources, keys, changing dimensions, data quality, setup scripts, backups, schedulers, CI/CD, access, and work tracking |
 
 ## Roadmap
 
