@@ -5,13 +5,13 @@ Set PGHOST, PGUSER, PGPASSWORD, and PGDATABASE first.
 """
 from pathlib import Path
 
-from common import connect, replace_rows
+from common import connect, read_as_text, replace_rows
 
 TABLE = "pg.bronze.schedules"
 
 # The folder names contain the date, so the last one is the newest.
 file = max(Path("raw/nflverse/schedules").glob("load_date=*/games.parquet"))
-query = f"select * from read_parquet('{file}', hive_partitioning = true)"
+query = read_as_text(file)
 
 db = connect()
 db.execute(f"create table if not exists {TABLE} as {query} limit 0")

@@ -6,30 +6,23 @@ Set PGHOST, PGUSER, PGPASSWORD, and PGDATABASE first.
 """
 from pathlib import Path
 
-from common import connect, read_dataset_name, replace_rows
+from common import connect, read_as_text, read_dataset_name, replace_rows
 
 name = read_dataset_name()
 table = f"pg.bronze.{name}"
 all_files = f"raw/nflverse/{name}/season=*/data.parquet"
 
-
-def read(path):
-    # hive_partitioning: use the season column in the file, not the one in the folder name.
-    # union_by_name: if files differ, use every column, with types that fit all files.
-    return f"select *, now() as loaded_at from read_parquet('{path}', hive_partitioning = false, union_by_name = true)"
-
-
 db = connect()
-# Read all files for the columns, because a type can change between seasons.
-db.execute(f"create table if not exists {table} as {read(all_files)} limit 0")
+# Read all files, because some can have more columns than others.
+db.execute(f"create table if not exists {table} as {read_as_text(all_files)} limit 0")
 
 # Find when each season was last loaded.
 loaded = dict(db.execute(f"select season, epoch(max(loaded_at)) from {table} group by season").fetchall())
 
 for file in sorted(Path().glob(all_files)):
-    season = int(file.parent.name.removeprefix("season="))
+    season = file.parent.name.removeprefix("season=")
     if loaded.get(season, 0) > file.stat().st_mtime:
         continue
 
-    rows = replace_rows(db, table, read(file), where=f"season = {season}")
+    rows = replace_rows(db, table, read_as_text(file), where=f"season = '{season}'")
     print(f"Loaded {rows:,} rows for season {season}")
