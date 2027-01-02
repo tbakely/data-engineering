@@ -1,6 +1,6 @@
-# nflverse datasets that have one file for each season.
+# nflverse datasets to save and load each day.
 # release: the name on https://github.com/nflverse/nflverse-data/releases
-# file: the file name, with {season} in place of the year
+# file: the file name. {season} means that there is one file for each season.
 
 [weekly_stats]
 release = "stats_player"
@@ -9,3 +9,91 @@ file = "stats_player_week_{season}.parquet"
 [weekly_rosters]
 release = "weekly_rosters"
 file = "roster_weekly_{season}.parquet"
+
+[players]
+release = "players"
+file = "players.parquet"
+
+[draft_picks]
+release = "draft_picks"
+file = "draft_picks.parquet"
+
+[combine]
+release = "combine"
+file = "combine.parquet"
+
+[snap_counts]
+release = "snap_counts"
+file = "snap_counts_new_{season}.parquet"
+
+[injuries]
+release = "injuries"
+file = "injuries_{season}.parquet"
+
+[depth_charts]
+release = "depth_charts"
+file = "depth_charts_{season}.parquet"
+
+[play_by_play]
+release = "pbp"
+file = "play_by_play_{season}.parquet"
+
+[participation]
+release = "pbp_participation"
+file = "pbp_participation_{season}.parquet"
+
+[ftn_charting]
+release = "ftn_charting"
+file = "ftn_charting_{season}.parquet"
+
+[nextgen_passing]
+release = "nextgen_stats"
+file = "ngs_passing.parquet"
+
+[nextgen_receiving]
+release = "nextgen_stats"
+file = "ngs_receiving.parquet"
+
+[nextgen_rushing]
+release = "nextgen_stats"
+file = "ngs_rushing.parquet"
+
+[qbr_season]
+release = "espn_data"
+file = "qbr_season_level.parquet"
+
+[qbr_week]
+release = "espn_data"
+file = "qbr_week_level.parquet"
+
+[pfr_week_passing]
+release = "pfr_advstats"
+file = "advstats_week_pass_{season}.parquet"
+
+[pfr_week_rushing]
+release = "pfr_advstats"
+file = "advstats_week_rush_{season}.parquet"
+
+[pfr_week_receiving]
+release = "pfr_advstats"
+file = "advstats_week_rec_{season}.parquet"
+
+[pfr_week_defense]
+release = "pfr_advstats"
+file = "advstats_week_def_{season}.parquet"
+
+[pfr_season_passing]
+release = "pfr_advstats"
+file = "advstats_season_pass.parquet"
+
+[pfr_season_rushing]
+release = "pfr_advstats"
+file = "advstats_season_rush.parquet"
+
+[pfr_season_receiving]
+release = "pfr_advstats"
+file = "advstats_season_rec.parquet"
+
+[pfr_season_defense]
+release = "pfr_advstats"
+file = "advstats_season_def.parquet"
