@@ -16,6 +16,9 @@ Short answers on data engineering topics. Select a link to go to a section.
   - [Process only what changed](#process-only-what-changed)
   - [Incremental and inception to date](#incremental-and-inception-to-date)
   - [Example: NFL weekly stats](#example-nfl-weekly-stats)
+- [Keys](#keys)
+  - [Choose a key](#choose-a-key)
+  - [Keys in each layer](#keys-in-each-layer)
 - [Slowly changing dimensions](#slowly-changing-dimensions)
   - [Why it matters](#why-it-matters)
   - [The types](#the-types)
@@ -26,6 +29,9 @@ Short answers on data engineering topics. Select a link to go to a section.
   - [Join facts to Type 2](#join-facts-to-type-2)
   - [Common mistakes](#common-mistakes)
   - [On other platforms](#on-other-platforms)
+- [Data quality](#data-quality)
+  - [Check before you replace](#check-before-you-replace)
+  - [Rules to start with](#rules-to-start-with)
 - [Setup scripts and backups](#setup-scripts-and-backups)
   - [Why use a setup script](#why-use-a-setup-script)
   - [What makes a setup script reliable](#what-makes-a-setup-script-reliable)
@@ -43,6 +49,9 @@ Short answers on data engineering topics. Select a link to go to a section.
   - [What it does not test](#what-it-does-not-test)
 - [Private or public access](#private-or-public-access)
   - [Which one to use](#which-one-to-use)
+- [Settings and shared code](#settings-and-shared-code)
+  - [Where a setting goes](#where-a-setting-goes)
+  - [When to share code](#when-to-share-code)
 - [Track work](#track-work)
   - [Azure DevOps and GitHub terms](#azure-devops-and-github-terms)
   - [Board or sprint](#board-or-sprint)
@@ -262,6 +271,48 @@ If a month is missing, the next amount covers both months.
 
 [Back to contents](#contents)
 
+## Keys
+
+A key identifies one row. To find it, complete this sentence: "one row for each ___".
+
+| Type | What it is | Example |
+| --- | --- | --- |
+| Natural | An ID from the source | `game_id` |
+| Composite | Two or more columns together | `player_id` and `game_id` |
+| Surrogate | An ID that you create | `player_key` |
+
+### Choose a key
+
+| Table | One row for each | Key |
+| --- | --- | --- |
+| Games | Game | `game_id` |
+| Weekly stats | Player and game | Composite: `player_id` and `game_id` |
+| Monthly ITD claims | Claim and month | Composite: `claim_id` and the snapshot date |
+| Players with team history | Player and period on a team | Surrogate, because a player has several rows |
+
+- Do not join on names. In the NFL data, 203 names belong to more than one player.
+- A week number is not unique, because each season has a week 1.
+
+You can turn a composite key into one column. It is easier to test and join:
+
+```sql
+md5(player_id || '|' || game_id) as player_game_key
+```
+
+If one of the columns is empty, the result is empty. Check for empty keys first.
+
+### Keys in each layer
+
+| Layer | What to do |
+| --- | --- |
+| Bronze | Keep the data as received, with any duplicates |
+| Silver | Remove duplicates. Test that the key is unique and not empty. |
+| Gold | Create surrogate keys for dimensions, and connect facts to them |
+
+Snowflake and Fabric let you declare a primary key on a standard table, but they do not stop duplicates. Test the key yourself.
+
+[Back to contents](#contents)
+
 ## Slowly changing dimensions
 
 How to handle a value that changes over time, such as a player's team or a customer's address.
@@ -385,6 +436,42 @@ Many warehouses give each row its own ID, called a **surrogate key**, and store 
 ### On other platforms
 
 The idea is the same everywhere. dbt snapshots also work on Snowflake and Fabric. Without dbt, teams usually write a `MERGE` statement that closes the old row and adds the new one.
+
+[Back to contents](#contents)
+
+## Data quality
+
+How to keep bad data out of the warehouse. We plan to build this. See [#34](https://github.com/tbakely/data-engineering/issues/34) and [#35](https://github.com/tbakely/data-engineering/issues/35).
+
+| | Question | Result |
+| --- | --- | --- |
+| Check | Is this load normal? | Stop or warn |
+| Quarantine | Can we use this row? | Set the row aside and load the others |
+| Monitor | Does the pipeline still run as usual? | Alert |
+
+### Check before you replace
+
+Check new data before it replaces the old data. If you check later, a report can already use the bad data.
+
+```
+download -> check -> replace the old rows
+              |
+              fails -> keep the old rows and send an alert
+```
+
+### Rules to start with
+
+| Rule | Level |
+| --- | --- |
+| Far fewer rows than the last load | Stop |
+| Empty or duplicate keys | Stop, or quarantine if there are only a few |
+| Many more empty values than last time | Warn |
+| A value outside its normal range | Warn |
+| The totals do not match the totals from the sender | Stop |
+
+- Base the limits on real past data. If a limit is too strict, people ignore the alerts.
+- Set a limit for quarantine too. If many rows are bad, stop the load.
+- For each quarantined row, record the reason, the source file, and the time.
 
 [Back to contents](#contents)
 
@@ -570,6 +657,33 @@ Neither one needs an open port on your router.
 Start private. Make a service public only when someone else needs it.
 
 At work, the same choice appears as private endpoints or a VPN compared with a public endpoint.
+
+[Back to contents](#contents)
+
+## Settings and shared code
+
+### Where a setting goes
+
+| Setting | Put it in |
+| --- | --- |
+| A list or value that one file uses | A named constant at the top of the file |
+| A list that several files use, or items with their own settings | A config file |
+| A password, or a value that changes between computers | `.env` or environment variables |
+| A value that people change without a code change | A database table |
+
+Environment variables let the same code run in different places. For example, only the host changes here:
+
+| Where the script runs | `PGHOST` |
+| --- | --- |
+| In a container on the same Docker network | The name of the service, such as `postgres` |
+| On the server | `localhost` |
+| On another computer, through Tailscale | The name of the server |
+
+### When to share code
+
+Ask: "If this rule changes, must I change each copy?" If yes, put it in one place. If two pieces of code only look the same, keep them separate.
+
+Example: [common.py](ingestion/nflverse/common.py) holds the steps that protect good data, because they must work the same way for each dataset.
 
 [Back to contents](#contents)
 
