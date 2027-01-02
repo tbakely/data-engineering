@@ -5,22 +5,15 @@ Set PGHOST, PGUSER, PGPASSWORD, and PGDATABASE first.
 """
 from pathlib import Path
 
-import duckdb
+from common import connect, replace_rows
+
+TABLE = "pg.bronze.schedules"
 
 # The folder names contain the date, so the last one is the newest.
 file = max(Path("raw/nflverse/schedules").glob("load_date=*/games.parquet"))
+query = f"select * from read_parquet('{file}', hive_partitioning = true)"
 
-db = duckdb.connect()
-db.execute("attach '' as pg (type postgres)")  # Reads the PG variables.
-
-# Replace the rows in one transaction. If a step fails, the old rows stay.
-db.execute("begin")
-db.execute("create schema if not exists pg.bronze")
-db.execute(f"create temp view raw as from read_parquet('{file}', hive_partitioning = true)")
-db.execute("create table if not exists pg.bronze.schedules as from raw limit 0")
-db.execute("delete from pg.bronze.schedules")
-db.execute("insert into pg.bronze.schedules by name from raw")
-db.execute("commit")
-
-rows = db.sql("select count(*) from pg.bronze.schedules").fetchall()[0][0]
-print(f"Loaded {rows} rows from {file}")
+db = connect()
+db.execute(f"create table if not exists {TABLE} as {query} limit 0")
+replace_rows(db, TABLE, query)
+print(f"Loaded {file}")

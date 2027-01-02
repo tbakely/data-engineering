@@ -7,7 +7,9 @@ import json
 import re
 from datetime import datetime
 from pathlib import Path
-from urllib.request import urlopen, urlretrieve
+from urllib.request import urlopen
+
+from common import download
 
 RELEASE = "https://api.github.com/repos/nflverse/nflverse-data/releases/tags/stats_player"
 
@@ -25,9 +27,4 @@ for asset in assets:
     if file.exists() and file.stat().st_mtime > changed:
         continue
 
-    # Use a temporary name so a failed download does not replace a good file.
-    file.parent.mkdir(parents=True, exist_ok=True)
-    temporary = file.with_suffix(".partial")
-    urlretrieve(asset["browser_download_url"], temporary)
-    temporary.replace(file)
-    print(f"Saved {file}")
+    download(asset["browser_download_url"], file)

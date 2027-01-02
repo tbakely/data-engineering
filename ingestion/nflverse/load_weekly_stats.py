@@ -6,7 +6,7 @@ Set PGHOST, PGUSER, PGPASSWORD, and PGDATABASE first.
 """
 from pathlib import Path
 
-import duckdb
+from common import connect, replace_rows
 
 TABLE = "pg.bronze.weekly_stats"
 files = sorted(Path("raw/nflverse/weekly_stats").glob("season=*/stats.parquet"))
@@ -17,9 +17,7 @@ def read(file):
     return f"select *, now() as loaded_at from read_parquet('{file}', hive_partitioning = false)"
 
 
-db = duckdb.connect()
-db.execute("attach '' as pg (type postgres)")  # Reads the PG variables.
-db.execute("create schema if not exists pg.bronze")
+db = connect()
 db.execute(f"create table if not exists {TABLE} as {read(files[0])} limit 0")
 
 # Find when each season was last loaded.
@@ -30,9 +28,5 @@ for file in files:
     if loaded.get(season, 0) > file.stat().st_mtime:
         continue
 
-    # Replace the season in one transaction. If a step fails, the old rows stay.
-    db.execute("begin")
-    db.execute(f"delete from {TABLE} where season = {season}")
-    db.execute(f"insert into {TABLE} by name {read(file)}")
-    db.execute("commit")
+    replace_rows(db, TABLE, read(file), where=f"season = {season}")
     print(f"Loaded season {season}")
