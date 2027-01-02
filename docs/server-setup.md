@@ -84,7 +84,7 @@ Result: `SleepDisabled 1`. **Tested.**
 
 Result: Docker prints a Client section and a Server section. **Tested.**
 
-## 6. Start Postgres and the daily backup
+## 6. Start Postgres
 
 Do these steps on the server.
 
@@ -96,7 +96,7 @@ Do these steps on the server.
    bash setup.sh
    ```
 
-The script creates a password in `.env`, starts Postgres and the daily backup, and tests a restore. It is safe to run again.
+The script creates a password in `.env` and starts Postgres. It is safe to run again. To add a daily backup, see [Back up the database](../README.md#back-up-the-database).
 
 Result: the script prints `Setup complete.` **Tested on macOS and Ubuntu 24.04.**
 
@@ -110,13 +110,7 @@ Result: the script prints `Setup complete.` **Tested on macOS and Ubuntu 24.04.*
    docker compose up -d --wait
    ```
 
-4. Wait one minute, then test a restore:
-
-   ```
-   docker compose exec backup bash /scripts/restore-test.sh
-   ```
-
-Result: the last command prints `Restore OK`.
+Result: `docker compose ps` shows that Postgres is healthy.
 
 ## 7. Update the server
 
@@ -132,7 +126,7 @@ Do these steps on the server.
 
 Result: the script prints `Setup complete.` **Tested on macOS.**
 
-Docker restarts only the containers whose settings changed. If only a file in `scripts` changed, restart the backup container:
+Docker restarts only the containers whose settings changed. If you use backups and only a file in `scripts` changed, restart the backup container:
 
 ```
 cd infra/postgres
@@ -192,4 +186,4 @@ To apply a change later, run `git pull`. If packages or settings changed, run `b
 ## To do
 
 - Test that Postgres starts after a restart.
-- Copy backups to a second computer.
+- Copy the raw files to a second computer.

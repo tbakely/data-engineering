@@ -6,13 +6,13 @@ The main project is a fantasy football data platform. It uses only free data sou
 
 ## Quick start
 
-Run Postgres with a daily backup on your computer.
+Run Postgres on your computer.
 
 ### Install first
 
 | Program | Purpose | Get it |
 | --- | --- | --- |
-| Docker | Runs Postgres and the backups | Mac: [OrbStack](https://orbstack.dev/download) or [Docker Desktop](https://www.docker.com/products/docker-desktop/). Windows: Docker Desktop. Linux: [Docker Engine](https://docs.docker.com/engine/install/) with the Compose plugin. |
+| Docker | Runs Postgres and Airflow | Mac: [OrbStack](https://orbstack.dev/download) or [Docker Desktop](https://www.docker.com/products/docker-desktop/). Windows: Docker Desktop. Linux: [Docker Engine](https://docs.docker.com/engine/install/) with the Compose plugin. |
 | Git | Downloads this repository | Mac: run `xcode-select --install`. Others: [git-scm.com](https://git-scm.com/downloads) |
 | Python 3.11 or later | Downloads and loads the football data | [python.org](https://www.python.org/downloads/) |
 | WSL (Windows only) | Runs the setup script | [Install WSL](https://learn.microsoft.com/windows/wsl/install) |
@@ -46,6 +46,20 @@ Run these commands in `infra/postgres`.
 To connect with another program on the same computer, use host `localhost`, port `5432`, user `postgres`, and database `warehouse`. The password is in `.env`.
 
 To run it on a separate computer, see [docs/server-setup.md](docs/server-setup.md).
+
+### Back up the database
+
+This step is optional. You can build the tables again from the raw files, so backups are off.
+
+To turn them on, add this line to `infra/postgres/.env`, then run `bash setup.sh` again:
+
+```
+COMPOSE_PROFILES=backup
+```
+
+The script then saves a backup each day, keeps the newest 7, and tests a restore.
+
+To turn them off, run `docker compose stop backup` and remove the line.
 
 ## Get the football data
 
@@ -131,7 +145,7 @@ This step is optional. Airflow can send a message when a task fails and when the
 | Path | Purpose |
 | --- | --- |
 | [docs/server-setup.md](docs/server-setup.md) | Set up an old Mac as a home server |
-| [infra/postgres](infra/postgres) | Postgres with a daily backup, in Docker |
+| [infra/postgres](infra/postgres) | Postgres in Docker, with an optional daily backup |
 | [ingestion/nflverse](ingestion/nflverse) | Save NFL data as raw files and load it into Postgres |
 | [airflow](airflow) | Run the scripts each day |
 | [handbook.md](handbook.md) | Reference guide: data flow, new data sources, keys, changing dimensions, data quality, setup scripts, backups, schedulers, CI/CD, access, and work tracking |
