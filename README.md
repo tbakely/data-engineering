@@ -59,11 +59,12 @@ Run these commands in the top folder of the repository. On Windows, use WSL.
    pip install -r ingestion/requirements.txt
    ```
 
-2. Save the NFL schedule and weekly player stats as raw files:
+2. Save the raw files:
 
    ```
-   python3 ingestion/nflverse/schedules.py
-   python3 ingestion/nflverse/weekly_stats.py
+   python3 ingestion/nflverse/save_schedules.py
+   python3 ingestion/nflverse/save_seasons.py weekly_stats
+   python3 ingestion/nflverse/save_seasons.py weekly_rosters
    ```
 
 3. Set the database login. If Postgres is on another computer, change `localhost` and copy the password from that computer:
@@ -77,15 +78,21 @@ Run these commands in the top folder of the repository. On Windows, use WSL.
 
    ```
    python3 ingestion/nflverse/load_schedules.py
-   python3 ingestion/nflverse/load_weekly_stats.py
+   python3 ingestion/nflverse/load_seasons.py weekly_stats
+   python3 ingestion/nflverse/load_seasons.py weekly_rosters
    ```
 
-Result: Postgres has two tables. All the scripts are safe to run again.
+Result: Postgres has three tables. All the scripts are safe to run again.
 
 | Table | One row for each |
 | --- | --- |
 | `bronze.schedules` | Game |
 | `bronze.weekly_stats` | Player and game |
+| `bronze.weekly_rosters` | Player and week. Seasons before 2016 have some repeated rows. |
+
+### Add a dataset
+
+If nflverse has one file for each season, add the dataset to [datasets.toml](ingestion/nflverse/datasets.toml). Airflow then saves and loads it each day. [Inspect the data](handbook.md#inspect-the-data) first.
 
 ## Run it every day
 

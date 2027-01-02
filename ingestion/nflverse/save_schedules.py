@@ -1,6 +1,6 @@
 """Save the NFL schedule as a raw file.
 
-Run from the top folder of the repository: python3 ingestion/nflverse/schedules.py
+Run from the top folder of the repository: python3 ingestion/nflverse/save_schedules.py
 """
 from datetime import date
 from pathlib import Path

@@ -1,7 +1,19 @@
 """Steps that the nflverse scripts share."""
+import argparse
+import tomllib
+from pathlib import Path
 from urllib.request import urlretrieve
 
 import duckdb
+
+DATASETS = tomllib.loads(Path(__file__).with_name("datasets.toml").read_text())
+
+
+def read_dataset_name():
+    """Get the dataset name from the command line. Stops if it is not in datasets.toml."""
+    parser = argparse.ArgumentParser()
+    parser.add_argument("dataset", choices=DATASETS)
+    return parser.parse_args().dataset
 
 
 def download(url, file):

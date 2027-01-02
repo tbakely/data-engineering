@@ -1,0 +1,11 @@
+# nflverse datasets that have one file for each season.
+# release: the name on https://github.com/nflverse/nflverse-data/releases
+# file: the file name, with {season} in place of the year
+
+[weekly_stats]
+release = "stats_player"
+file = "stats_player_week_{season}.parquet"
+
+[weekly_rosters]
+release = "weekly_rosters"
+file = "roster_weekly_{season}.parquet"

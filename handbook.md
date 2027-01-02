@@ -14,6 +14,7 @@ Short answers on data engineering topics. Select a link to go to a section.
   - [Inspect the data](#inspect-the-data)
   - [Choose how to load it](#choose-how-to-load-it)
   - [Process only what changed](#process-only-what-changed)
+  - [Use a config file for similar datasets](#use-a-config-file-for-similar-datasets)
   - [Incremental and inception to date](#incremental-and-inception-to-date)
   - [Example: NFL weekly stats](#example-nfl-weekly-stats)
 - [Slowly changing dimensions](#slowly-changing-dimensions)
@@ -87,7 +88,7 @@ Save the format you receive. If an API returns JSON, save the JSON and convert i
 
 ### Rules for raw files
 
-Example: [schedules.py](ingestion/nflverse/schedules.py).
+Example: [save_schedules.py](ingestion/nflverse/save_schedules.py).
 
 | Rule | Why |
 | --- | --- |
@@ -183,6 +184,26 @@ select * from 'old.parquet';
 
 **7. Compare the columns** in old and new files. A renamed column or a new type can stop a load.
 
+```sql
+select name, string_agg(distinct type, ', ') as types
+from parquet_schema('season=*/data.parquet')
+group by name
+having count(distinct type) > 1;
+```
+
+In the NFL rosters, jersey numbers were text until 2015 because of values such as `69B`. Now they are whole numbers. Choose a type that fits all the files.
+
+**8. Explain the duplicates.** Find which columns differ between the repeated rows, then follow one example over time. Continue until you can explain every one.
+
+```sql
+select player_id, week, count(*), count(distinct team), count(distinct status)
+from 'rosters.parquet'
+group by player_id, week
+having count(*) > 1;
+```
+
+If the meaning of a code is not clear, do not use it in your logic.
+
 ### Choose how to load it
 
 | What you found | Load |
@@ -198,7 +219,7 @@ Each of these must give the same result if you run it twice.
 
 ### Process only what changed
 
-Example files: [weekly_stats.py](ingestion/nflverse/weekly_stats.py) and [load_weekly_stats.py](ingestion/nflverse/load_weekly_stats.py).
+Example files: [save_seasons.py](ingestion/nflverse/save_seasons.py) and [load_seasons.py](ingestion/nflverse/load_seasons.py).
 
 Compare the time the source changed with the time of your last copy. Use the same rule for the download and the load:
 
@@ -215,6 +236,14 @@ With this rule, a pipeline repairs itself. If a file or a season is missing, the
 | The saved time of the file | You have one computer. A copied file can have the wrong time. |
 | A column in the table, such as `loaded_at` | You replace data in parts, such as seasons |
 | A separate table that lists each load | You have many sources, or need a record of every load |
+
+### Use a config file for similar datasets
+
+Example file: [datasets.toml](ingestion/nflverse/datasets.toml).
+
+If several datasets load in the same way, write one script and keep the differences in a config file. To add a dataset, you add a few lines and no new code. This is called **config-driven** or **metadata-driven** ingestion.
+
+Write the first dataset without a config file. Add the config file when a second or third dataset shows you which settings differ.
 
 ### Incremental and inception to date
 
